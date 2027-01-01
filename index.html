@@ -27,22 +27,15 @@
     .controls select, .controls input { background: #0b0d11; color: #f3f5f8; border: 1px solid #2e3648; border-radius: 6px; padding: 8px; font-size: 0.92rem; }
     pre { background: #0b0d11; border: 1px solid #262c3a; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; line-height: 1.45; }
     h2 { margin: 16px 0 10px; font-size: 1.15rem; }
+    .tab-btn svg{display:block;margin:0 auto 4px;width:64px;height:36px}
+  .card svg,.hero svg{width:100%;max-width:460px;background:#0b0d11;border-radius:6px}
+  .badge{display:grid;place-items:center;height:90px;border:2px solid #e63946;border-radius:45px;font-weight:800;text-align:center}
+  .search{width:100%;padding:10px;margin-bottom:12px;background:#0b0d11;color:#fff;border:1px solid #2e3648;border-radius:8px;font-size:1rem}
+  table{width:100%;border-collapse:collapse;margin-bottom:14px}td{padding:6px;border-bottom:1px solid #262c3a}td+td{text-align:right}
   </style>
 </head>
 <body>
-  <nav class="tabs">
-    <button class="tab-btn active" data-tab="tracks">
-      <img src="assets/tabs/tab-tracks-nurburgring.webp" alt="Nürburgring" onerror="this.style.display='none'" />
-      <span>Tracks · Nürburgring</span>
-    </button>
-    <button class="tab-btn" data-tab="brands">
-      <span>Brands</span>
-    </button>
-    <button class="tab-btn" data-tab="class">
-      <img src="assets/tabs/tab-class-gt3.webp" alt="Gr.3 GT3 Car" onerror="this.style.display='none'" />
-      <span>Class · Gr.3 (GT3)</span>
-    </button>
-  </nav>
+  <nav class="tabs"><button class="tab-btn active" data-tab="tracks"><svg viewBox="0 0 120 52"><path d="M20 40C5 30 15 8 35 12s20 16 40 6 40-6 38 12-30 8-48 14-30 6-45-4z" fill="none" stroke="#e63946" stroke-width="5"/></svg><span>Tracks</span></button><button class="tab-btn" data-tab="brands"><svg viewBox="0 0 120 52"><path d="M60 4l26 8v18L60 50 34 30V12z" fill="none" stroke="#b8c0d0" stroke-width="5"/></svg><span>Brands</span></button><button class="tab-btn" data-tab="class"><svg viewBox="0 0 120 52"><path d="M6 12h22v4H6zM14 16h4v14h-4z" fill="#e63946"/><path d="M4 38l6-10 22-4 18-12h30l20 14 18 4v10h-12a10 10 0 0 0-20 0H42a10 10 0 0 0-20 0H4z" fill="#b8c0d0"/><circle cx="32" cy="42" r="8" fill="#e63946"/><circle cx="96" cy="42" r="8" fill="#e63946"/></svg><span>Class</span></button></nav>
   <main id="app"></main>
 
   <script>
@@ -99,10 +92,35 @@
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const byHighestPP = (a, b) => b.stock_pp - a.stock_pp;
 
-    function badgeSvg(label) {
-      const safe = label.replace(/[<>&"]/g, "");
-      const svg = `<svg width="320" height="140" viewBox="0 0 320 140"><rect width="100%" height="100%" fill="#0b0d11"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#b8c0d0" font-family="system-ui,sans-serif" font-size="16" font-weight="700">${safe}</text></svg>`;
-      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    const CAR_ART = `<svg viewBox="0 0 120 52"><path d="M4 38l6-10 22-4 18-12h30l20 14 18 4v10h-12a10 10 0 0 0-20 0H42a10 10 0 0 0-20 0H4z" fill="#b8c0d0"/><circle cx="32" cy="42" r="8" fill="#e63946"/><circle cx="96" cy="42" r="8" fill="#e63946"/></svg>`, WING = `<path d="M6 12h22v4H6zM14 16h4v14h-4z" fill="#e63946"/>`;
+    const esc = v => String(v).replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+    const carArt = c => {
+      const art = c.class.startsWith("Gr.") ? CAR_ART.replace(">", ">" + WING) : CAR_ART;
+      return `<div class="hero">${art}<img src="${esc(c.image)}" alt="${esc(c.name)}" style="display:none" onload="this.style.display='block';this.previousElementSibling.style.display='none'"></div>`;
+    };
+    const ppText = c => c.stock_pp ? c.stock_pp + " PP" : "PP not listed";
+    const app = () => document.getElementById("app");
+    function cards(items, html, pick, placeholder) {
+      const box = document.createElement("input"), grid = document.createElement("div");
+      box.className = "search"; box.placeholder = placeholder; grid.className = "grid";
+      const draw = () => {
+        grid.innerHTML = "";
+        items.filter(i => (i.name || i.venue + " " + i.layout).toLowerCase().includes(box.value.toLowerCase())).forEach(i => {
+          const el = document.createElement("div");
+          el.className = "card"; el.innerHTML = html(i); el.onclick = () => pick(i); grid.appendChild(el);
+        });
+      };
+      box.oninput = draw; draw(); app().append(box, grid);
+    }
+    function page(title, back) {
+      app().innerHTML = "";
+      if (back) { const x = document.createElement("button"); x.className = "pill"; x.textContent = "← Back"; x.onclick = back; app().appendChild(x); }
+      const h = document.createElement("h2"); h.textContent = title; app().appendChild(h); scrollTo(0, 0);
+    }
+    function carList(title, list, back) {
+      page(title + " (highest PP first)", back);
+      cards(list.slice().sort(byHighestPP), c => `${carArt(c)}<h4>${esc(c.name)}</h4><div class="pp">${ppText(c)} · ${esc(c.class)}</div>`,
+        c => renderCarDetail(c, () => carList(title, list, back)), "Search cars");
     }
 
     function generateTune(car, track, targetPP, frontTire, rearTire, weather) {
@@ -185,18 +203,18 @@
       };
     }
 
-    function renderCarDetail(car) {
-      const app = document.getElementById("app");
+    function renderCarDetail(car, back) {
+      page(car.name + " · " + ppText(car), back);
+      const box = document.createElement("div");
+      app().appendChild(box);
       const trackOpts = DATA.tracks.map(t => `<option value="${t.id}" ${t.id === state.selectedTrack ? "selected" : ""}>${t.venue} — ${t.layout}</option>`).join("");
       const tireOpts = DATA.tires.map(t => `<option value="${t.code}" ${t.code === "RH" ? "selected" : ""}>${t.code} · ${t.name}</option>`).join("");
-      app.innerHTML = `
-        <button class="pill" onclick="render()">← Back</button>
-        <h2>${car.name} <span class="pp">${car.stock_pp} PP</span></h2>
-        <img src="${car.image}" onerror="this.onerror=null;this.src='${badgeSvg(car.name)}'" alt="${car.name}" style="max-width:460px;width:100%;background:#0b0d11;border-radius:8px;margin-bottom:8px" />
+      box.innerHTML = `
+        ${carArt(car)}
         <p>Class: ${car.class} · Drivetrain: ${car.drivetrain}</p>
         <div class="controls">
           <label>Track Layout<select id="sel-track">${trackOpts}</select></label>
-          <label>Target PP<input id="sel-pp" type="number" min="300" max="1000" value="700" /></label>
+          <label>Target PP<input id="sel-pp" type="number" min="300" max="1000" value="${Math.round(car.stock_pp) || 700}" /></label>
           <label>Front Tire<select id="sel-ft">${tireOpts}</select></label>
           <label>Rear Tire<select id="sel-rt">${tireOpts}</select></label>
           <label>Weather<select id="sel-wx">
@@ -205,7 +223,7 @@
             <option value="heavy_wet">Heavy Wet (W)</option>
           </select></label>
         </div>
-        <pre id="tune-out"></pre>
+        <div id="tune-out"></div>
       `;
       const update = () => {
         const track = DATA.tracks.find(t => t.id === document.getElementById("sel-track").value);
@@ -213,7 +231,7 @@
         const ft = document.getElementById("sel-ft").value;
         const rt = document.getElementById("sel-rt").value;
         const wx = document.getElementById("sel-wx").value;
-        document.getElementById("tune-out").textContent = JSON.stringify(generateTune(car, track, pp, ft, rt, wx), null, 2);
+        document.getElementById("tune-out").innerHTML = sheet(generateTune(car, track, pp, ft, rt, wx), car);
       };
       ["sel-track", "sel-pp", "sel-ft", "sel-rt", "sel-wx"].forEach(id => {
         document.getElementById(id).addEventListener("input", update);
@@ -222,56 +240,59 @@
       update();
     }
 
-    function renderCarCards(list) {
-      const app = document.getElementById("app");
-      const grid = document.createElement("div");
-      grid.className = "grid";
-      list.slice().sort(byHighestPP).forEach(car => {
-        const el = document.createElement("div");
-        el.className = "card";
-        el.innerHTML = `<img src="${car.image}" onerror="this.onerror=null;this.src='${badgeSvg(car.name)}'" alt="${car.name}" /><h4>${car.name}</h4><div class="pp">${car.stock_pp} PP · ${car.class}</div>`;
-        el.onclick = () => renderCarDetail(car);
-        grid.appendChild(el);
-      });
-      app.appendChild(grid);
+    function sheet(t, car) {
+      const nice = k => k.replace(/_/g, " ");
+      const rows = o => Object.entries(o).map(([k, v]) => `<tr><td>${nice(k)}</td><td>${v && typeof v === "object" ? `F ${v.front} / R ${v.rear}` : v}</td></tr>`).join("");
+      const parts = [...t.upgrades.removable, ...t.upgrades.engine_or_body_reset].map(p => `<tr><td>${p.part}</td><td>${p.tier}</td></tr>`).join("");
+      const short = car.stock_pp && t.target_pp > car.stock_pp ? "<p class='pp'>This target is above stock PP. Add power and weight parts until the game shows it.</p>" : "";
+      return `<p class="pp">Untested starting tune. Check PP in the game.</p>${short}<h2>Upgrades</h2><table>${parts}</table>` +
+        ["power", "suspension", "differential", "downforce"].map(k => `<h2>${nice(k)}</h2><table>${rows(t[k])}</table>`).join("") +
+        `<table>${rows({ brake_balance: t.brake_balance, top_speed_kmh: t.transmission_auto_top_speed_kmh })}</table>`;
     }
 
     function render() {
-      const app = document.getElementById("app");
-      app.innerHTML = "";
       if (state.tab === "tracks") {
-        const bar = document.createElement("div");
-        bar.className = "bar";
-        DATA.tracks.forEach(t => {
-          const b = document.createElement("button");
-          b.className = "pill" + (t.id === state.selectedTrack ? " active" : "");
-          b.textContent = `${t.venue}: ${t.layout}`;
-          b.onclick = () => { state.selectedTrack = t.id; render(); };
-          bar.appendChild(b);
-        });
-        app.appendChild(bar);
-        renderCarCards(DATA.cars);
+        page("All tracks");
+        cards(DATA.tracks, t => `<h4>${esc(t.venue)} ${esc(t.layout)}</h4>`,
+          t => { state.selectedTrack = t.id; carList(`${t.venue} ${t.layout}`, DATA.cars, render); }, "Search tracks");
       } else if (state.tab === "brands") {
-        const grid = document.createElement("div");
-        grid.className = "grid";
-        DATA.brands.forEach(br => {
-          const el = document.createElement("div");
-          el.className = "card";
-          el.innerHTML = `<img src="${br.logo}" onerror="this.onerror=null;this.src='${badgeSvg(br.name)}'" alt="${br.name}" /><h4>${br.name}</h4>`;
-          el.onclick = () => {
-            app.innerHTML = `<button class="pill" onclick="render()">← All Brands</button><h2>${br.name} (Highest PP First)</h2>`;
-            renderCarCards(DATA.cars.filter(c => c.brand_slug === br.slug));
-          };
-          grid.appendChild(el);
-        });
-        app.appendChild(grid);
+        page("All brands");
+        cards(DATA.brands.slice().sort((x, y) => x.name.localeCompare(y.name)), b => `<div class="badge">${esc(b.name)}</div>`,
+          b => carList(b.name, DATA.cars.filter(c => c.brand_slug === b.slug), render), "Search brands");
       } else {
-        [...new Set(DATA.cars.map(c => c.class))].forEach(cls => {
-          const h = document.createElement("h2");
-          h.textContent = `${cls} (Highest PP First)`;
-          app.appendChild(h);
-          renderCarCards(DATA.cars.filter(c => c.class === cls));
+        page("Car classes");
+        cards([...new Set(DATA.cars.map(c => c.class))].sort().map(name => ({ name })), c => `<h4>${esc(c.name)}</h4>`,
+          c => carList(c.name, DATA.cars.filter(x => x.class === c.name), render), "Search classes");
+      }
+    }
+
+    const slug = t => t.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    async function csv(file) {
+      const r = await fetch("https://ddm999.github.io/gt7info/data/db/" + file);
+      if (!r.ok) throw new Error(file);
+      const [head, ...lines] = (await r.text()).trim().split(/\r?\n/).map(l => l.split(",").map(v => v.replace(/^"|"$/g, "")));
+      return lines.map(l => Object.fromEntries(head.map((h, i) => [h, l[i]])));
+    }
+    async function loadRoster() {
+      try {
+        const [cars, makers, courses, groups] = await Promise.all([csv("cars.csv"), csv("maker.csv"), csv("course.csv"), csv("cargrp.csv").catch(() => [])]);
+        const maker = Object.fromEntries(makers.map(m => [m.ID, m.Name]));
+        const group = Object.fromEntries(groups.map(g => [g.ID, g.Group]));
+        const mine = Object.fromEntries(DATA.cars.map(c => [slug(c.name), c]));
+        const brands = {};
+        DATA.cars = cars.filter(c => c.ShortName && maker[c.Maker]).map(c => {
+          const m = maker[c.Maker], name = c.ShortName.startsWith(m) ? c.ShortName : `${m} ${c.ShortName}`, id = slug(name), g = group[c.ID];
+          brands[slug(m)] = { slug: slug(m), name: m };
+          return mine[id] || { id, name, brand_slug: slug(m), class: /^(1|2|3|4|B)$/.test(g) ? "Gr." + g : "Road / other", drivetrain: "not listed", stock_pp: 0,
+            image: `assets/cars/${id}.jpg`, min_ride_height_mm: { front: 60, rear: 65 }, base_downforce: { front: 0, rear: 0 } };
         });
+        DATA.brands = Object.values(brands);
+        DATA.tracks = courses.filter(t => t.Name).map(t => ({ id: slug(t.Name), venue: t.Name, layout: "",
+          archetype: t.Name.includes("rburgring") ? "bumpy_kerb" : t.IsOval === "1" ? "high_speed" : "technical", base_top_speed_kmh: 285 }));
+        state.selectedTrack = DATA.tracks[0].id;
+        render();
+      } catch (e) {
+        app().insertAdjacentHTML("afterbegin", "<p class='pp'>Full car list did not load. Showing your saved cars.</p>");
       }
     }
 
@@ -284,6 +305,7 @@
       });
     });
     render();
+    loadRoster();
   </script>
 </body>
 </html>
