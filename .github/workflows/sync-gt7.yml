@@ -1,0 +1,26 @@
+name: Sync GT7 Roster
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests beautifulsoup4
+      - name: Fetch public GT7 car, brand, and track lists
+        run: python scripts/sync_gt7.py
+      - name: Commit synced JSON files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
+          git add data/
+          git diff --cached --quiet || git commit -m "Sync GT7 brands, cars, and tracks"
+          git push
