@@ -159,17 +159,34 @@
       800: "911 RSR '17|RX-VISION GT3|AMG GT3 '20|458 GT3|GT-R GT3 '18|Supra Racing Concept|Huracan GT3|R8 LMS|650S GT3|M6 GT3",
       900: "GT-R GT500|NSX GT500|RC F GT500|Supra GT500|SC430 GT500|GT-R Touring|NSX Concept-GT|SARD SC430|Castrol NSX|Pennzoil GT-R"
     };
-    const picks = pp => PICKS[pp].split("|").map(k => DATA.cars.find(c => k.split(" ").every(w => plain(c.name).includes(plain(w))))).filter(Boolean).slice(0, 10);
+    // Cars players reported using for that race (no lap times found)
+    const REPORTED = { "800 Monza": "Citro Gr.3", "800 Daytona Road": "CLK-LM", "800 Sarthe": "CLK-LM", "800 Barcelona Grand Prix": "CLK-LM",
+      "800 Spa 24h": "LM55|RX-VISION GT3", "800 Sardegna A": "Tomahawk Gr.1", "700 Autopolis": "Silvia Touring", "700 Laguna Seca": "Swift Gr.4|Supra Gr.4",
+      "700 Deep Forest": "F8 Tributo", "600 Nordschleife": "Lancer Final Gr.4" };
+    const TIGHT = {
+      600: "Swift Gr.4|TT Cup|4C Gr.4|Cayman GT4|Atenza Gr.4|WRX Gr.4|Megane Gr.4|Scirocco Gr.4|M4 Gr.4|AMG GT4|Lancer Gr.4",
+      700: "Cayman GT4|4C Gr.4|Huracan Gr.4|NSX Gr.4|Swift Gr.4|TT Cup|Lancer Gr.4|Megane Gr.4|Atenza Gr.4|WRX Gr.4|M4 Gr.4",
+      800: "911 RSR '17|458 GT3|RX-VISION GT3|650S GT3|Huracan GT3|R8 LMS|AMG GT3 '20|Supra Racing Concept|GT-R GT3 '18|M6 GT3"
+    };
+    const FAST = /Monza|Daytona|Sarthe|Spa|Fuji|Atlanta|Tokyo|Red Bull|Sardegna|Interlagos/;
+    const match = k => DATA.cars.find(c => k.split(" ").every(w => plain(c.name).includes(plain(w))));
+    function picks(r) {
+      const list = [], add = (k, tag) => { const car = match(k); if (car && list.length < 10 && !list.some(x => x.car === car)) list.push({ car, tag }); };
+      (REPORTED[`${r.pp} ${r.track}`] || "").split("|").filter(Boolean).forEach(k => add(k, "Player-reported"));
+      const pool = (FAST.test(r.track) ? PICKS[r.pp] : TIGHT[r.pp] || PICKS[r.pp]).split("|");
+      pool.forEach(k => add(k, "Suggested, untested"));
+      return list;
+    }
     function raceCars(r, back) {
-      page(r.name + " · top picks", back);
-      const top = picks(r.pp), box = document.createElement("input"), grid = document.createElement("div");
+      page(r.name + " · cars to try", back);
+      const top = picks(r), box = document.createElement("input"), grid = document.createElement("div");
       box.className = "search"; box.placeholder = "Search any car"; grid.className = "grid";
       const draw = () => {
         const q = plain(box.value || "");
         grid.innerHTML = "";
-        (q ? DATA.cars.filter(c => plain(c.name).includes(q)).slice(0, 60) : top).forEach((c, i) => {
+        (q ? DATA.cars.filter(c => plain(c.name).includes(q)).slice(0, 60).map(car => ({ car, tag: "" })) : top).forEach(({ car: c, tag }) => {
           const el = document.createElement("div"); el.className = "card";
-          el.innerHTML = `${carArt(c)}<h4>${q ? "" : "P" + (i + 1) + " · "}${esc(c.name)}</h4><div class="pp">${ppText(c)} · ${esc(c.class)}</div>`;
+          el.innerHTML = `${carArt(c)}<h4>${esc(c.name)}</h4><div>${tag}</div><div class="pp">${ppText(c)} · ${esc(c.class)}</div>`;
           el.onclick = () => renderCarDetail(c, () => raceCars(r, back));
           grid.appendChild(el);
         });
