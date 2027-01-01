@@ -43,10 +43,17 @@
   .hero{position:relative;min-height:150px;display:grid;place-items:center;background:repeating-linear-gradient(135deg,#0b0d11 0 14px,#11141c 14px 28px);border-radius:6px;overflow:hidden;text-align:center;color:#8c95a8}
   .card .hero img,.hero img{width:100%;height:180px;object-fit:cover;margin:0}
   .hero a{position:absolute;right:0;bottom:0;background:#000b;color:#fff;font-size:.6rem;padding:2px 5px;max-width:100%}
+    .lights{display:flex;justify-content:center;gap:10px;padding:8px;background:#000}
+  .lights i{width:16px;height:16px;border-radius:50%;background:#e10600;box-shadow:0 0 12px #e10600;animation:go 4s forwards}
+  .lights i:nth-child(2){animation-delay:.25s}.lights i:nth-child(3){animation-delay:.5s}.lights i:nth-child(4){animation-delay:.75s}
+  @keyframes go{0%,60%{background:#e10600}61%,100%{background:#19e05a;box-shadow:0 0 12px #19e05a}}
+  .tabs{border-image:repeating-linear-gradient(90deg,#e10600 0 16px,#fff 16px 32px) 6}
+  .card{background:linear-gradient(110deg,#1b1f2c 70%,#3a0d14 70%)}
+  .tab-btn img.gt3{position:static;display:block;width:100%;height:36px;object-fit:cover;opacity:1;margin-bottom:4px}
   </style>
 </head>
 <body>
-  <nav class="tabs"><button class="tab-btn active" data-tab="tracks"><svg viewBox="0 0 120 52"><path d="M20 40C5 30 15 8 35 12s20 16 40 6 40-6 38 12-30 8-48 14-30 6-45-4z" fill="none" stroke="#e63946" stroke-width="5"/></svg><span>Tracks</span></button><button class="tab-btn" data-tab="brands"><svg viewBox="0 0 120 52"><path d="M60 4l26 8v18L60 50 34 30V12z" fill="none" stroke="#b8c0d0" stroke-width="5"/></svg><span>Brands</span></button><button class="tab-btn" data-tab="class"><svg viewBox="0 0 120 52"><path d="M6 12h22v4H6zM14 16h4v14h-4z" fill="#e63946"/><path d="M4 38l6-10 22-4 18-12h30l20 14 18 4v10h-12a10 10 0 0 0-20 0H42a10 10 0 0 0-20 0H4z" fill="#b8c0d0"/><circle cx="32" cy="42" r="8" fill="#e63946"/><circle cx="96" cy="42" r="8" fill="#e63946"/></svg><span>Class</span></button><button class="tab-btn" data-tab="race"><svg viewBox="0 0 120 52"><path d="M40 4v46" stroke="#fff" stroke-width="5"/><path d="M42 6h46v28H42z" fill="#fff"/><path d="M42 6h15v14H42zM72 6h16v14H72zM57 20h15v14H57z" fill="#e63946"/></svg><span>Races</span></button></nav>
+  <div class="lights"><i></i><i></i><i></i><i></i><i></i></div><nav class="tabs"><button class="tab-btn active" data-tab="tracks"><svg viewBox="0 0 120 52"><path d="M20 40C5 30 15 8 35 12s20 16 40 6 40-6 38 12-30 8-48 14-30 6-45-4z" fill="none" stroke="#e63946" stroke-width="5"/></svg><span>Tracks</span></button><button class="tab-btn" data-tab="brands"><svg viewBox="0 0 120 52"><g transform="translate(34 6) rotate(-18)"><g><path d="M0 0h30v21H0z" fill="#fff"/><path d="M0 0h10v7H0zM20 0h10v7H20zM10 7h10v7H10zM0 14h10v7H0zM20 14h10v7H20z" fill="#111"/><path d="M0 0v46" stroke="#e63946" stroke-width="4"/></g></g><g transform="translate(86 6) rotate(18) scale(-1 1)"><g><path d="M0 0h30v21H0z" fill="#fff"/><path d="M0 0h10v7H0zM20 0h10v7H20zM10 7h10v7H10zM0 14h10v7H0zM20 14h10v7H20z" fill="#111"/><path d="M0 0v46" stroke="#e63946" stroke-width="4"/></g></g></svg><span>Brands</span></button><button class="tab-btn" data-tab="class"><svg viewBox="0 0 120 52"><path d="M6 12h22v4H6zM14 16h4v14h-4z" fill="#e63946"/><path d="M4 38l6-10 22-4 18-12h30l20 14 18 4v10h-12a10 10 0 0 0-20 0H42a10 10 0 0 0-20 0H4z" fill="#b8c0d0"/><circle cx="32" cy="42" r="8" fill="#e63946"/><circle cx="96" cy="42" r="8" fill="#e63946"/></svg><span>Class</span></button><button class="tab-btn" data-tab="race"><svg viewBox="0 0 120 52"><path d="M40 4v46" stroke="#fff" stroke-width="5"/><path d="M42 6h46v28H42z" fill="#fff"/><path d="M42 6h15v14H42zM72 6h16v14H72zM57 20h15v14H57z" fill="#e63946"/></svg><span>Races</span></button></nav>
   <main id="app"></main>
 
   <script>
@@ -146,13 +153,36 @@
       return DATA.tracks.filter(t => w.every(x => plain(t.venue + " " + t.layout).includes(x))).sort((x, y) => (x.venue + x.layout).length - (y.venue + y.layout).length)[0];
     };
     const LENGTH = { "Sprint": r => parseInt(r.len) <= 7 && r.len.includes("lap"), "Feature races": r => parseInt(r.len) > 7 && r.len.includes("lap"), "Endurance": r => r.len.includes("min") || parseInt(r.len) >= 20 };
+    const PICKS = {
+      600: "Lancer Gr.4|GT-R Gr.4|WRX Gr.4|Supra Gr.4|911 Cayman GT4|AMG GT4|Atenza Gr.4|M4 Gr.4|TT Cup|Mustang Gr.4",
+      700: "NSX Gr.4|Huracan Gr.4|GT-R Gr.4|Lancer Gr.4|AMG GT4|M4 Gr.4|Supra Gr.4|Cayman GT4|WRX Gr.4|4C Gr.4",
+      800: "911 RSR '17|RX-VISION GT3|AMG GT3 '20|458 GT3|GT-R GT3 '18|Supra Racing Concept|Huracan GT3|R8 LMS|650S GT3|M6 GT3",
+      900: "GT-R GT500|NSX GT500|RC F GT500|Supra GT500|SC430 GT500|GT-R Touring|NSX Concept-GT|SARD SC430|Castrol NSX|Pennzoil GT-R"
+    };
+    const picks = pp => PICKS[pp].split("|").map(k => DATA.cars.find(c => k.split(" ").every(w => plain(c.name).includes(plain(w))))).filter(Boolean).slice(0, 10);
+    function raceCars(r, back) {
+      page(r.name + " · top picks", back);
+      const top = picks(r.pp), box = document.createElement("input"), grid = document.createElement("div");
+      box.className = "search"; box.placeholder = "Search any car"; grid.className = "grid";
+      const draw = () => {
+        const q = plain(box.value || "");
+        grid.innerHTML = "";
+        (q ? DATA.cars.filter(c => plain(c.name).includes(q)).slice(0, 60) : top).forEach((c, i) => {
+          const el = document.createElement("div"); el.className = "card";
+          el.innerHTML = `${carArt(c)}<h4>${q ? "" : "P" + (i + 1) + " · "}${esc(c.name)}</h4><div class="pp">${ppText(c)} · ${esc(c.class)}</div>`;
+          el.onclick = () => renderCarDetail(c, () => raceCars(r, back));
+          grid.appendChild(el);
+        });
+      };
+      box.oninput = draw; draw(); app().append(box, grid);
+    }
     function raceList(title, list) {
       page(title, render);
       cards(list, r => `<h4>${esc(r.name)}</h4><div class="pp">${r.len} · ${r.pp} PP</div>`, r => {
         const t = findTrack(r.track);
         if (t) state.selectedTrack = t.id;
         state.pp = r.pp;
-        carList(r.name, DATA.cars, () => raceList(title, list));
+        raceCars(r, () => raceList(title, list));
       }, "Search races");
     }
 
@@ -369,6 +399,12 @@
     });
     render();
     loadRoster();
+    commons("Ferrari 488 GT3").then(i => {
+      if (!i) return;
+      document.querySelector('[data-tab="class"] svg').outerHTML = `<img class="gt3" src="${esc(i.thumburl)}" alt="Ferrari GT3 car">`;
+      const m = i.extmetadata || {};
+      document.body.insertAdjacentHTML("beforeend", `<p style="text-align:center;font-size:.65rem"><a style="color:#8c95a8" href="${esc(i.descriptionurl)}">Class tab photo: ${esc(strip(m.Artist?.value))} · ${esc(strip(m.LicenseShortName?.value))}</a></p>`);
+    }).catch(() => {});
   </script>
 </body>
 </html>
