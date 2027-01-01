@@ -50,6 +50,9 @@
   .tabs{border-image:repeating-linear-gradient(90deg,#e10600 0 16px,#fff 16px 32px) 6}
   .card{background:linear-gradient(110deg,#1b1f2c 70%,#3a0d14 70%)}
   .tab-btn img.gt3{position:static;display:block;width:100%;height:36px;object-fit:cover;opacity:1;margin-bottom:4px}
+    .trk{display:flex;gap:12px;align-items:center}.trk h4{margin:0;flex:1}
+  .map{width:96px;min-height:70px;display:grid;place-items:center;text-align:center;font-size:.6rem;color:#555;background:#fff;border-radius:6px;padding:3px}
+  .map img{width:100%;height:64px;object-fit:contain;margin:0}
   </style>
 </head>
 <body>
@@ -123,6 +126,25 @@
       const hit = pages.find(p => words.some(w => p.title.toLowerCase().includes(w)) && !/interior|engine|logo|badge|dashboard/i.test(p.title));
       return hit && hit.imageinfo[0];
     }
+    const GT_ONLY = /Deep Forest|Trial Mountain|High.Speed Ring|Autumn Ring|Grand Valley|Dragon Trail|Tokyo|Alsace|Kyoto|Maggiore|Broad Bean|Sardegna|Colorado Springs|Fisherman|Croix|BB Raceway|Blue Moon|Northern Isle|Route X|Eiger/i;
+    function layoutLink(box) {
+      box.innerHTML = `<a href="https://www.google.com/search?tbm=isch&q=${encodeURIComponent("Gran Turismo 7 " + box.dataset.track + " track layout")}" target="_blank" rel="noopener">View layout</a>`;
+      box.querySelector("a")?.addEventListener("click", e => e.stopPropagation());
+    }
+    async function trackMap(box) {
+      if (GT_ONLY.test(box.dataset.track)) return layoutLink(box);
+      const venue = box.dataset.track.split(/:| - /)[0].replace(/\b(Reverse|Layout|Course|Circuit|Raceway|Speedway|International)\b/gi, "").trim();
+      try {
+        const u = "https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=8&prop=imageinfo&iiprop=url&iiurlwidth=250&gsrsearch=" + encodeURIComponent(venue + " circuit map filetype:drawing");
+        const pages = Object.values((await (await fetch(u)).json()).query?.pages || {}).sort((x, y) => x.index - y.index);
+        const words = plain(venue).split(/\s+/).filter(w => w.length > 3);
+        const hit = pages.find(p => words.some(w => plain(p.title).includes(w)) && /circuit|track|map|speedway|raceway|ring/i.test(p.title) && !/flag|logo|location/i.test(p.title));
+        if (!hit) return layoutLink(box);
+        const i = hit.imageinfo[0];
+        box.innerHTML = `<div><img src="${esc(i.thumburl)}" alt="Map of ${esc(venue)}"><a href="${esc(i.descriptionurl)}" target="_blank" rel="noopener">map credit</a></div>`;
+        box.querySelector("a")?.addEventListener("click", e => e.stopPropagation());
+      } catch (e) { layoutLink(box); }
+    }
     async function photo(box) {
       const name = box.dataset.car;
       const show = (src, link, credit) => {
@@ -141,8 +163,8 @@
       };
       own.src = box.dataset.own;
     }
-    const seen = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); photo(e.target); } }), { rootMargin: "200px" });
-    new MutationObserver(() => document.querySelectorAll(".hero:not([data-w])").forEach(h => { h.dataset.w = 1; seen.observe(h); })).observe(document.getElementById("app"), { childList: true, subtree: true });
+    const seen = new IntersectionObserver(list => list.forEach(e => { if (e.isIntersecting) { seen.unobserve(e.target); (e.target.dataset.track ? trackMap : photo)(e.target); } }), { rootMargin: "200px" });
+    new MutationObserver(() => document.querySelectorAll(".hero:not([data-w]), .map:not([data-w])").forEach(h => { h.dataset.w = 1; seen.observe(h); })).observe(document.getElementById("app"), { childList: true, subtree: true });
 
     // [series PP, track words, length]
     const RACES = `600|Spa|4 laps;600|Nürburgring GP|5 laps;600|Tokyo South Counterclockwise|5 laps;600|Tokyo East Clockwise|12 laps;600|Barcelona Rallycross|6 laps;600|Grand Valley Highway|5 laps;600|Road Atlanta|5 laps;600|Interlagos|5 laps;600|Nordschleife|2 laps;600|Suzuka|4 laps;600|SUGO|6 laps;700|Deep Forest|10 laps;700|Brands Hatch Grand Prix|10 laps;700|Laguna Seca|10 laps;700|Autopolis|10 laps;700|Red Bull Ring|10 laps;700|Dragon Trail Gardens Reverse|10 laps;700|Sarthe|30 minutes;700|Mount Panorama|7 laps;700|Alsace Village|10 laps;700|Spa|8 laps;700|Autumn Ring East|7 laps;800|Spa 24h|60 minutes;800|Sardegna A|15 laps;800|Watkins Glen Long|10 laps;800|Lago Maggiore|10 laps;800|Suzuka|10 laps;800|Sarthe|5 laps;800|Barcelona Grand Prix|10 laps;800|Daytona Road|10 laps;800|Monza|10 laps;800|Dragon Trail Seaside Reverse|10 laps;800|Fuji|10 laps;800|Autumn Ring West|9 laps;900|Sugo|25 laps`
@@ -379,7 +401,7 @@
           c => raceList(c.name, RACES.filter(LENGTH[c.name] || (r => c.name === "WTC " + r.pp))), "Search race types");
       } else if (state.tab === "tracks") {
         page("All tracks");
-        cards(DATA.tracks.slice().sort((x, y) => (x.venue + x.layout).localeCompare(y.venue + y.layout)), t => `<h4>${esc(t.venue)} ${esc(t.layout)}</h4>`,
+        cards(DATA.tracks.slice().sort((x, y) => (x.venue + x.layout).localeCompare(y.venue + y.layout)), t => `<div class="trk"><div class="map" data-track="${esc(t.venue)}">…</div><h4>${esc(t.venue)} ${esc(t.layout)}</h4></div>`,
           t => { state.selectedTrack = t.id; carList(`${t.venue} ${t.layout}`, DATA.cars, render); }, "Search tracks");
       } else if (state.tab === "brands") {
         page("All brands");
@@ -432,12 +454,13 @@
     });
     render();
     loadRoster();
-    commons("Ferrari 488 GT3").then(i => {
-      if (!i) return;
-      document.querySelector('[data-tab="class"] svg').outerHTML = `<img class="gt3" src="${esc(i.thumburl)}" alt="Ferrari GT3 car">`;
-      const m = i.extmetadata || {};
-      document.body.insertAdjacentHTML("beforeend", `<p style="text-align:center;font-size:.65rem"><a style="color:#8c95a8" href="${esc(i.descriptionurl)}">Class tab photo: ${esc(strip(m.Artist?.value))} · ${esc(strip(m.LicenseShortName?.value))}</a></p>`);
-    }).catch(() => {});
+    [["class", "Ferrari 488 GT3", "Class"], ["brands", "BMW 3.0 CSL", "Brands"], ["race", "waving checkered flag", "Races"]].forEach(([tab, query, label]) =>
+      commons(query).then(i => {
+        if (!i) return;
+        document.querySelector(`[data-tab="${tab}"] svg`).outerHTML = `<img class="gt3" src="${esc(i.thumburl)}" alt="${esc(query)}">`;
+        const m = i.extmetadata || {};
+        document.body.insertAdjacentHTML("beforeend", `<p style="text-align:center;font-size:.65rem"><a style="color:#8c95a8" href="${esc(i.descriptionurl)}">${label} tab photo: ${esc(strip(m.Artist?.value))} · ${esc(strip(m.LicenseShortName?.value))}</a></p>`);
+      }).catch(() => {}));
   </script>
 </body>
 </html>
