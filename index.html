@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Gran Turismo 7 Tune Database</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0e1014; color: #f3f5f8; }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; background: #161922; position: sticky; top: 0; z-index: 10; border-bottom: 1px solid #262c3a; }
+    .tab-btn { position: relative; height: 84px; border: 1px solid #2b3140; border-radius: 10px; overflow: hidden; cursor: pointer; background: #1e2330; color: #fff; font-weight: 700; font-size: 0.95rem; padding: 8px; }
+    .tab-btn.active { border-color: #e63946; box-shadow: 0 0 0 1px #e63946; }
+    .tab-btn img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.42; }
+    .tab-btn span { position: relative; z-index: 1; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); }
+    main { max-width: 1180px; margin: 0 auto; padding: 16px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    button.pill { background: #1b202d; color: #f3f5f8; border: 1px solid #2e3648; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-size: 0.9rem; }
+    button.pill.active { background: #e63946; border-color: #e63946; font-weight: 600; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+    .card { background: #161922; border: 1px solid #262c3a; border-radius: 10px; padding: 12px; cursor: pointer; }
+    .card:hover { border-color: #e63946; }
+    .card img { width: 100%; height: 116px; object-fit: contain; background: #0b0d11; border-radius: 6px; margin-bottom: 8px; }
+    .card h4 { margin: 4px 0; font-size: 0.98rem; }
+    .pp { color: #f4a261; font-weight: 700; font-size: 0.9rem; }
+    .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0; background: #161922; border: 1px solid #262c3a; border-radius: 10px; padding: 12px; }
+    .controls label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: #b8c0d0; }
+    .controls select, .controls input { background: #0b0d11; color: #f3f5f8; border: 1px solid #2e3648; border-radius: 6px; padding: 8px; font-size: 0.92rem; }
+    pre { background: #0b0d11; border: 1px solid #262c3a; padding: 12px; border-radius: 8px; overflow-x: auto; font-size: 0.84rem; line-height: 1.45; }
+    h2 { margin: 16px 0 10px; font-size: 1.15rem; }
+  </style>
+</head>
+<body>
+  <nav class="tabs">
+    <button class="tab-btn active" data-tab="tracks">
+      <img src="assets/tabs/tab-tracks-nurburgring.webp" alt="Nürburgring" onerror="this.style.display='none'" />
+      <span>Tracks · Nürburgring</span>
+    </button>
+    <button class="tab-btn" data-tab="brands">
+      <span>Brands</span>
+    </button>
+    <button class="tab-btn" data-tab="class">
+      <img src="assets/tabs/tab-class-gt3.webp" alt="Gr.3 GT3 Car" onerror="this.style.display='none'" />
+      <span>Class · Gr.3 (GT3)</span>
+    </button>
+  </nav>
+  <main id="app"></main>
+
+  <script>
+    const DATA = {
+      tires: [
+        { code: "CH", name: "Comfort: Hard", group: "Comfort", wet_usable: false },
+        { code: "CM", name: "Comfort: Medium", group: "Comfort", wet_usable: false },
+        { code: "CS", name: "Comfort: Soft", group: "Comfort", wet_usable: false },
+        { code: "SH", name: "Sports: Hard", group: "Sports", wet_usable: true },
+        { code: "SM", name: "Sports: Medium", group: "Sports", wet_usable: true },
+        { code: "SS", name: "Sports: Soft", group: "Sports", wet_usable: true },
+        { code: "RH", name: "Racing: Hard", group: "Racing", wet_usable: false },
+        { code: "RM", name: "Racing: Medium", group: "Racing", wet_usable: false },
+        { code: "RS", name: "Racing: Soft", group: "Racing", wet_usable: false },
+        { code: "IM", name: "Intermediate", group: "Wet", wet_usable: true },
+        { code: "W", name: "Heavy-wet", group: "Wet", wet_usable: true },
+        { code: "D", name: "Dirt", group: "Off-road", wet_usable: false }
+      ],
+      brands: [
+        { slug: "porsche", name: "Porsche", logo: "assets/logos/porsche.svg" },
+        { slug: "mazda", name: "Mazda", logo: "assets/logos/mazda.svg" },
+        { slug: "mercedes-amg", name: "Mercedes-AMG", logo: "assets/logos/mercedes-amg.svg" },
+        { slug: "ferrari", name: "Ferrari", logo: "assets/logos/ferrari.svg" },
+        { slug: "nissan", name: "Nissan", logo: "assets/logos/nissan.svg" },
+        { slug: "toyota", name: "Toyota", logo: "assets/logos/toyota.svg" }
+      ],
+      tracks: [
+        { id: "nurburgring-nordschleife", venue: "Nürburgring", layout: "Nordschleife", archetype: "bumpy_kerb", base_top_speed_kmh: 295 },
+        { id: "nurburgring-24h", venue: "Nürburgring", layout: "24h", archetype: "bumpy_kerb", base_top_speed_kmh: 290 },
+        { id: "nurburgring-gp", venue: "Nürburgring", layout: "GP", archetype: "technical", base_top_speed_kmh: 270 },
+        { id: "spa-francorchamps", venue: "Circuit de Spa-Francorchamps", layout: "Full Course", archetype: "high_speed", base_top_speed_kmh: 285 }
+      ],
+      cars: [
+        { id: "porsche-911-rsr-17", name: "Porsche 911 RSR (991) '17", brand_slug: "porsche", class: "Gr.3", drivetrain: "MR", stock_pp: 734, image: "assets/cars/porsche-911-rsr-17.webp", min_ride_height_mm: { front: 55, rear: 60 }, base_downforce: { front: 300, rear: 450 } },
+        { id: "mazda-rx-vision-gt3-concept", name: "Mazda RX-VISION GT3 CONCEPT", brand_slug: "mazda", class: "Gr.3", drivetrain: "FR", stock_pp: 732, image: "assets/cars/mazda-rx-vision-gt3-concept.webp", min_ride_height_mm: { front: 55, rear: 60 }, base_downforce: { front: 300, rear: 450 } },
+        { id: "mercedes-amg-gt3-20", name: "Mercedes-AMG GT3 '20", brand_slug: "mercedes-amg", class: "Gr.3", drivetrain: "FR", stock_pp: 730, image: "assets/cars/mercedes-amg-gt3-20.webp", min_ride_height_mm: { front: 60, rear: 65 }, base_downforce: { front: 290, rear: 440 } },
+        { id: "ferrari-458-italia-gt3-13", name: "Ferrari 458 Italia GT3 '13", brand_slug: "ferrari", class: "Gr.3", drivetrain: "MR", stock_pp: 727, image: "assets/cars/ferrari-458-italia-gt3-13.webp", min_ride_height_mm: { front: 55, rear: 60 }, base_downforce: { front: 280, rear: 420 } },
+        { id: "nissan-gt-r-nismo-gt3-18", name: "Nissan GT-R NISMO GT3 '18", brand_slug: "nissan", class: "Gr.3", drivetrain: "FR", stock_pp: 725, image: "assets/cars/nissan-gt-r-nismo-gt3-18.webp", min_ride_height_mm: { front: 60, rear: 65 }, base_downforce: { front: 290, rear: 430 } },
+        { id: "toyota-gr-supra-racing-concept-18", name: "Toyota GR Supra Racing Concept '18", brand_slug: "toyota", class: "Gr.3", drivetrain: "FR", stock_pp: 722, image: "assets/cars/toyota-gr-supra-racing-concept-18.webp", min_ride_height_mm: { front: 60, rear: 65 }, base_downforce: { front: 285, rear: 425 } }
+      ],
+      archetypes: {
+        high_speed: { ride_height_offset_mm: 0, arb_offset: 1, top_speed_factor: 1.08, downforce_offset: -30 },
+        technical: { ride_height_offset_mm: 0, arb_offset: 0, top_speed_factor: 1.05, downforce_offset: 30 },
+        bumpy_kerb: { ride_height_offset_mm: 12, arb_offset: -1, top_speed_factor: 1.07, downforce_offset: 10 }
+      },
+      weatherOffsets: {
+        dry: { ride_height_mm: 0, freq_hz: 0.0, arb: 0, lsd_accel: 0, brake_balance: 0 },
+        damp_im: { ride_height_mm: 6, freq_hz: -0.25, arb: -1, lsd_accel: -5, brake_balance: -1 },
+        heavy_wet: { ride_height_mm: 12, freq_hz: -0.45, arb: -2, lsd_accel: -8, brake_balance: -2 }
+      }
+    };
+
+    const state = { tab: "tracks", selectedTrack: "nurburgring-nordschleife" };
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const byHighestPP = (a, b) => b.stock_pp - a.stock_pp;
+
+    function badgeSvg(label) {
+      const safe = label.replace(/[<>&"]/g, "");
+      const svg = `<svg width="320" height="140" viewBox="0 0 320 140"><rect width="100%" height="100%" fill="#0b0d11"/><text x="50%" y="52%" dominant-baseline="middle" text-anchor="middle" fill="#b8c0d0" font-family="system-ui,sans-serif" font-size="16" font-weight="700">${safe}</text></svg>`;
+      return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }
+
+    function generateTune(car, track, targetPP, frontTire, rearTire, weather) {
+      const arch = DATA.archetypes[track.archetype];
+      const wx = DATA.weatherOffsets[weather];
+      const gap = Math.max(0, car.stock_pp - targetPP);
+      let restrictor = 100, ballast = 0, ecu = 100;
+      if (gap > 0) {
+        const rDrop = Math.min(30, Math.round(gap / 1.4));
+        restrictor = clamp(100 - rDrop, 70, 100);
+        let rem = Math.max(0, gap - (100 - restrictor) * 1.4);
+        if (rem > 0) {
+          ballast = clamp(Math.round((rem / 1.1) * 10), 0, 200);
+          rem = Math.max(0, rem - (ballast / 10) * 1.1);
+        }
+        if (rem > 0) ecu = clamp(100 - Math.round(rem), 70, 100);
+      }
+      const baseFreq = ["CH", "CM", "CS"].includes(frontTire)
+        ? 1.9
+        : (["SH", "SM", "SS"].includes(frontTire) ? 2.35 : (["IM", "W"].includes(frontTire) ? 2.75 : 3.15));
+      const baseRh = car.class.startsWith("Gr.") ? 5 : 22;
+      const removable = [
+        { tier: "Racing", part: "Fully Customizable Suspension" },
+        { tier: "Racing", part: "Brake Balance Controller" },
+        { tier: "Semi-Racing", part: "Fully Customizable Computer" },
+        { tier: "Semi-Racing", part: "Fully Customizable LSD" },
+        { tier: "Semi-Racing", part: "Fully Customizable Manual Transmission" }
+      ];
+      if (targetPP < car.stock_pp) {
+        removable.push({ tier: "Club Sports", part: "Power Restrictor" });
+        removable.push({ tier: "Club Sports", part: "Ballast" });
+      }
+      const engine_or_body_reset = (!car.class.startsWith("Gr.") && targetPP >= 650) ? [
+        { tier: "Club Sports", part: "Weight Reduction Stage 1" },
+        { tier: "Semi-Racing", part: "Weight Reduction Stage 2" },
+        { tier: "Racing", part: "Weight Reduction Stage 3" }
+      ] : [];
+      return {
+        car_id: car.id,
+        track_layout_id: track.id,
+        target_pp: targetPP,
+        weather,
+        tires: { front: frontTire, rear: rearTire },
+        power: {
+          ecu_output_pct: ecu,
+          power_restrictor_pct: restrictor,
+          ballast_kg: ballast,
+          ballast_position: ballast > 0 ? (["MR", "RR"].includes(car.drivetrain) ? -15 : 10) : 0
+        },
+        upgrades: { removable, engine_or_body_reset, permanent: [] },
+        suspension: {
+          body_height_mm: {
+            front: car.min_ride_height_mm.front + baseRh + arch.ride_height_offset_mm + wx.ride_height_mm,
+            rear: car.min_ride_height_mm.rear + baseRh + arch.ride_height_offset_mm + wx.ride_height_mm
+          },
+          anti_roll_bar: {
+            front: clamp(5 + arch.arb_offset + wx.arb, 1, 10),
+            rear: clamp(5 + arch.arb_offset + wx.arb, 1, 10)
+          },
+          damping_compression_pct: { front: 35, rear: 35 },
+          damping_expansion_pct: { front: 45, rear: 45 },
+          natural_frequency_hz: {
+            front: Number(Math.max(1.2, baseFreq + wx.freq_hz).toFixed(2)),
+            rear: Number(Math.max(1.2, baseFreq + wx.freq_hz).toFixed(2))
+          },
+          negative_camber_deg: { front: 2.2, rear: 1.5 },
+          toe_angle_deg: { front: 0.0, rear: 0.15 }
+        },
+        differential: {
+          initial_torque: { front: 0, rear: 5 },
+          acceleration_sensitivity: { front: 0, rear: clamp((car.drivetrain === "FF" ? 15 : 20) + wx.lsd_accel, 5, 60) },
+          braking_sensitivity: { front: 0, rear: 40 }
+        },
+        downforce: {
+          front: Math.max(0, car.base_downforce.front + arch.downforce_offset),
+          rear: Math.max(0, car.base_downforce.rear + arch.downforce_offset)
+        },
+        brake_balance: clamp(wx.brake_balance, -5, 5),
+        transmission_auto_top_speed_kmh: Math.round(track.base_top_speed_kmh * arch.top_speed_factor)
+      };
+    }
+
+    function renderCarDetail(car) {
+      const app = document.getElementById("app");
+      const trackOpts = DATA.tracks.map(t => `<option value="${t.id}" ${t.id === state.selectedTrack ? "selected" : ""}>${t.venue} — ${t.layout}</option>`).join("");
+      const tireOpts = DATA.tires.map(t => `<option value="${t.code}" ${t.code === "RH" ? "selected" : ""}>${t.code} · ${t.name}</option>`).join("");
+      app.innerHTML = `
+        <button class="pill" onclick="render()">← Back</button>
+        <h2>${car.name} <span class="pp">${car.stock_pp} PP</span></h2>
+        <img src="${car.image}" onerror="this.onerror=null;this.src='${badgeSvg(car.name)}'" alt="${car.name}" style="max-width:460px;width:100%;background:#0b0d11;border-radius:8px;margin-bottom:8px" />
+        <p>Class: ${car.class} · Drivetrain: ${car.drivetrain}</p>
+        <div class="controls">
+          <label>Track Layout<select id="sel-track">${trackOpts}</select></label>
+          <label>Target PP<input id="sel-pp" type="number" min="300" max="1000" value="700" /></label>
+          <label>Front Tire<select id="sel-ft">${tireOpts}</select></label>
+          <label>Rear Tire<select id="sel-rt">${tireOpts}</select></label>
+          <label>Weather<select id="sel-wx">
+            <option value="dry">Dry</option>
+            <option value="damp_im">Damp (IM)</option>
+            <option value="heavy_wet">Heavy Wet (W)</option>
+          </select></label>
+        </div>
+        <pre id="tune-out"></pre>
+      `;
+      const update = () => {
+        const track = DATA.tracks.find(t => t.id === document.getElementById("sel-track").value);
+        const pp = Number(document.getElementById("sel-pp").value) || car.stock_pp;
+        const ft = document.getElementById("sel-ft").value;
+        const rt = document.getElementById("sel-rt").value;
+        const wx = document.getElementById("sel-wx").value;
+        document.getElementById("tune-out").textContent = JSON.stringify(generateTune(car, track, pp, ft, rt, wx), null, 2);
+      };
+      ["sel-track", "sel-pp", "sel-ft", "sel-rt", "sel-wx"].forEach(id => {
+        document.getElementById(id).addEventListener("input", update);
+        document.getElementById(id).addEventListener("change", update);
+      });
+      update();
+    }
+
+    function renderCarCards(list) {
+      const app = document.getElementById("app");
+      const grid = document.createElement("div");
+      grid.className = "grid";
+      list.slice().sort(byHighestPP).forEach(car => {
+        const el = document.createElement("div");
+        el.className = "card";
+        el.innerHTML = `<img src="${car.image}" onerror="this.onerror=null;this.src='${badgeSvg(car.name)}'" alt="${car.name}" /><h4>${car.name}</h4><div class="pp">${car.stock_pp} PP · ${car.class}</div>`;
+        el.onclick = () => renderCarDetail(car);
+        grid.appendChild(el);
+      });
+      app.appendChild(grid);
+    }
+
+    function render() {
+      const app = document.getElementById("app");
+      app.innerHTML = "";
+      if (state.tab === "tracks") {
+        const bar = document.createElement("div");
+        bar.className = "bar";
+        DATA.tracks.forEach(t => {
+          const b = document.createElement("button");
+          b.className = "pill" + (t.id === state.selectedTrack ? " active" : "");
+          b.textContent = `${t.venue}: ${t.layout}`;
+          b.onclick = () => { state.selectedTrack = t.id; render(); };
+          bar.appendChild(b);
+        });
+        app.appendChild(bar);
+        renderCarCards(DATA.cars);
+      } else if (state.tab === "brands") {
+        const grid = document.createElement("div");
+        grid.className = "grid";
+        DATA.brands.forEach(br => {
+          const el = document.createElement("div");
+          el.className = "card";
+          el.innerHTML = `<img src="${br.logo}" onerror="this.onerror=null;this.src='${badgeSvg(br.name)}'" alt="${br.name}" /><h4>${br.name}</h4>`;
+          el.onclick = () => {
+            app.innerHTML = `<button class="pill" onclick="render()">← All Brands</button><h2>${br.name} (Highest PP First)</h2>`;
+            renderCarCards(DATA.cars.filter(c => c.brand_slug === br.slug));
+          };
+          grid.appendChild(el);
+        });
+        app.appendChild(grid);
+      } else {
+        [...new Set(DATA.cars.map(c => c.class))].forEach(cls => {
+          const h = document.createElement("h2");
+          h.textContent = `${cls} (Highest PP First)`;
+          app.appendChild(h);
+          renderCarCards(DATA.cars.filter(c => c.class === cls));
+        });
+      }
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        state.tab = btn.dataset.tab;
+        render();
+      });
+    });
+    render();
+  </script>
+</body>
+</html>
